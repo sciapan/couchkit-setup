@@ -79,6 +79,28 @@ Launch Kodi from the desktop menu or run `flatpak run tv.kodi.Kodi`. To launch f
 
 Run `flatpak run rocks.shy.VacuumTube` or launch it from the desktop menu. In Steam, choose **Games → Add a Non-Steam Game**, select VacuumTube and use the Gamepad layout. Leave Proton disabled.
 
+## Add Kodi and VacuumTube to Steam
+
+Run this on the same Linux desktop as native Steam and the installed Flatpaks. It requires Python 3 and the bundled scripts/lib and assets directories. Sign in to Steam once to create a profile.
+
+```bash
+./scripts/configure-steam.sh --check
+```
+
+Review the preview, then **exit Steam completely** in Desktop Mode before applying changes. Closing the window may leave Steam running.
+
+```bash
+./scripts/configure-steam.sh
+```
+
+If prompted, add `--account ID` with the numeric userdata folder shown in the preview. Add `--no-artwork` for shortcuts only. Reopen Steam and check Library → Non-Steam. Verify each app launches with Proton disabled. Select the Gamepad layout manually if needed.
+
+Only installed Kodi and VacuumTube Flatpaks are considered. Existing shortcuts are preserved. Matching apps can receive missing Couchkit artwork, including a cover, wide tile, hero, logo and icon. Existing artwork files are skipped. A same-name shortcut with an unknown target is left untouched. This script does not manage favorites or controller profiles.
+
+The script appends records to the selected profile’s binary `config/shortcuts.vdf`. Before replacing an existing file it prints a backup path. To roll back, exit Steam, save a copy of the current file, then restore the backup as `shortcuts.vdf` in that directory. Artwork is stored separately under `config/grid/`. Steam Flatpak profiles are outside this script’s scope.
+
 ## Development
 
 Run `bash tests/autostart.sh`, `bash tests/prowlarr-transmission.sh`, `bash tests/kodi.sh` and `bash tests/vacuumtube.sh` as a regular user. The tests simulate external commands in temporary directories. Validate actual installations in a fresh Bazzite VM.
+
+Run `python3 -IB tests/steam.py` for isolated Steam tests. The bundled PNG files are ready to use. Regenerating them with `python3 tools/steam-art.py` requires Pillow and Ubuntu fonts.
