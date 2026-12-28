@@ -5,7 +5,7 @@ usage() {
 Usage: ./scripts/install-prowlarr-transmission.sh [install | --check] [--downloads-dir PATH]
   --check               Inspect the planned setup without writing changes.
   --downloads-dir PATH  Absolute host directory dedicated to downloads.
-                        Defaults to the existing mount or ~/Downloads/Couchkit.
+                        Defaults to the existing mount or ~/Downloads/CouchKit.
 HELP
 }
 mode=install
@@ -98,7 +98,7 @@ if [[ -n $saved ]]; then
   [[ -z $mounted || $mounted == "$saved" ]] || fail 'Transmission mount differs from the saved download path.'
   [[ -z $requested || $requested == "$saved" ]] || fail "This pod uses $saved. A new path requires migration."
 fi
-downloads=${mounted:-${saved:-${requested:-"$HOME/Downloads/Couchkit"}}}
+downloads=${mounted:-${saved:-${requested:-"$HOME/Downloads/CouchKit"}}}
 [[ ! -L $downloads ]] || fail 'Use a dedicated directory, not a symbolic link.'
 downloads=$(realpath -m -- "$downloads")
 [[ $downloads != / && $downloads != "$(realpath -m -- "$HOME")" ]] || fail 'Use a dedicated download directory.'

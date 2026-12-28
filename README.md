@@ -1,4 +1,4 @@
-# Couchkit Setup
+# CouchKit Setup
 
 Run each installer independently on Bazzite as your desktop user without sudo. The download services require rootless Podman. Kodi and VacuumTube require Flatpak.
 
@@ -11,11 +11,11 @@ Run each installer independently on Bazzite as your desktop user without sudo. T
 
 The check reports existing resources without starting anything. A fresh installation uses the LinuxServer images tagged latest. It creates the rootless media pod with loopback ports 9696 and 9091, maps container UID and GID 911 to the desktop account, and creates two persistent volumes named prowlarr-config and transmission-config. Transmission mounts a dedicated download directory privately with SELinux relabeling. Start with a new or empty folder.
 
-Couchkit marks its pod, containers and configuration volumes with `io.couchkit.setup=v1`. It records the download path on the pod as `io.couchkit.downloads` so a retry can recover the original location. Unrecognized pods are left alone. Conflicting containers or volumes can stop the installation for manual review. On an installer-managed pod, a repeat run starts stopped services and creates missing containers. It does not update images, migrate existing data, change ownership recursively or start unrelated pods. Back up configuration and downloads before manual changes.
+CouchKit marks its pod, containers and configuration volumes with `io.couchkit.setup=v1`. It records the download path on the pod as `io.couchkit.downloads` so a retry can recover the original location. Unrecognized pods are left alone. Conflicting containers or volumes can stop the installation for manual review. On an installer-managed pod, a repeat run starts stopped services and creates missing containers. It does not update images, migrate existing data, change ownership recursively or start unrelated pods. Back up configuration and downloads before manual changes.
 
 ## Download storage
 
-Use one download folder for all content. Fresh installs default to `~/Downloads/Couchkit`. To choose a different root, use an absolute path.
+Use one download folder for all content. Fresh installs default to `~/Downloads/CouchKit`. To choose a different root, use an absolute path.
 
 ```bash
 ./scripts/install-prowlarr-transmission.sh --check --downloads-dir "$HOME/Media/Downloads"
@@ -55,7 +55,7 @@ journalctl --user -u couchkit-media.service -b --no-pager
 
 This is a one-shot startup task. It checks both containers three times over nine seconds. An early exit fails the task so systemd can retry. A successful unit shows active (exited). It retries startup failures at 15-second intervals up to six attempts. It does not monitor the applications for later crashes. If a drive mounts late, check storage and run `systemctl --user restart couchkit-media.service` once available.
 
-Disable future starts with `./scripts/configure-autostart.sh --disable`. This leaves the containers running and preserves the account’s linger setting. If you enabled lingering solely for Couchkit and no other user services depend on it, you can separately run `loginctl disable-linger "$(id -u)"`.
+Disable future starts with `./scripts/configure-autostart.sh --disable`. This leaves the containers running and preserves the account’s linger setting. If you enabled lingering solely for CouchKit and no other user services depend on it, you can separately run `loginctl disable-linger "$(id -u)"`.
 
 ## Install Kodi
 
@@ -95,7 +95,7 @@ Review the preview, then **exit Steam completely** in Desktop Mode before applyi
 
 If prompted, add `--account ID` with the numeric userdata folder shown in the preview. Add `--no-artwork` for shortcuts only. Reopen Steam and check Library → Non-Steam. Verify each app launches with Proton disabled. Select the Gamepad layout manually if needed.
 
-Only installed Kodi and VacuumTube Flatpaks are considered. Existing shortcuts are preserved. Matching apps can receive missing Couchkit artwork, including a cover, wide tile, hero, logo and icon. Existing artwork files are skipped. A same-name shortcut with an unknown target is left untouched. This script does not manage favorites or controller profiles.
+Only installed Kodi and VacuumTube Flatpaks are considered. Existing shortcuts are preserved. Matching apps can receive missing CouchKit artwork, including a cover, wide tile, hero, logo and icon. Existing artwork files are skipped. A same-name shortcut with an unknown target is left untouched. This script does not manage favorites or controller profiles.
 
 The script appends records to the selected profile’s binary `config/shortcuts.vdf`. Before replacing an existing file it prints a backup path. To roll back, exit Steam, save a copy of the current file, then restore the backup as `shortcuts.vdf` in that directory. Artwork is stored separately under `config/grid/`. Steam Flatpak profiles are outside this script’s scope.
 

@@ -13,7 +13,7 @@ fail() { echo "$*" >&2; exit 1; }
 unit=couchkit-media.service
 unit_dir="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 helper="$HOME/.local/libexec/couchkit-media-start"
-marker='# Managed by Couchkit Setup'
+marker='# Managed by CouchKit Setup'
 mode=${1:-enable}
 case "$mode" in
   --start) [[ $# == 2 ]] || exit 2 ;; # Installed helper, pinned to a pod ID.
@@ -26,10 +26,10 @@ esac
 if [[ $mode != --start ]]; then
   command -v systemctl >/dev/null || fail 'systemctl is required.'
   if [[ -L $unit_dir/$unit || -e $unit_dir/$unit ]]; then
-    [[ -f $unit_dir/$unit && ! -L $unit_dir/$unit ]] && grep -Fxq "$marker" "$unit_dir/$unit" ||
+    [[ -f $unit_dir/$unit && ! -L $unit_dir/$unit ]] && grep -Fixq "$marker" "$unit_dir/$unit" ||
       fail "Refusing to modify an unrelated $unit."
   elif [[ $mode == --disable ]]; then
-    echo 'Couchkit autostart is not installed.'
+    echo 'CouchKit autostart is not installed.'
     exit 0
   fi
   if [[ $mode == --disable ]]; then
@@ -83,7 +83,7 @@ if [[ $mode == --check ]]; then
 fi
 
 if [[ -e $helper || -L $helper ]]; then
-  [[ -f $helper && ! -L $helper ]] && grep -Fxq "marker='$marker'" "$helper" ||
+  [[ -f $helper && ! -L $helper ]] && grep -Fixq "marker='$marker'" "$helper" ||
     fail "Refusing to overwrite $helper."
 fi
 mkdir -p "$unit_dir" "$(dirname "$helper")"
@@ -91,7 +91,7 @@ install -m 700 "$0" "$helper"
 cat > "$unit_dir/$unit" <<UNIT
 $marker
 [Unit]
-Description=Start Couchkit Transmission and Prowlarr containers
+Description=Start CouchKit Transmission and Prowlarr containers
 StartLimitIntervalSec=180
 StartLimitBurst=6
 
@@ -109,4 +109,4 @@ systemctl --user daemon-reload
 loginctl enable-linger "$(id -u)"
 systemctl --user enable "$unit"
 systemctl --user restart "$unit"
-echo 'Enabled Couchkit startup at boot. Check running services with podman ps.'
+echo 'Enabled CouchKit startup at boot. Check running services with podman ps.'

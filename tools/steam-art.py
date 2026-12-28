@@ -53,7 +53,7 @@ def draw_tile(name, label, dark, bright, layout):
             a,b=(50,720) if layout=='cover' else (48,206)
             text(a,b,name,78 if layout=='cover' else 72,'white')
             text(a,b+72,label,23,bright,face='M')
-            text(a,56,'C O U C H K I T',19,bright,face='M')
+            text(a,56,'CouchKit',27,bright,face='B')
     return im.resize((width,height),Image.Resampling.LANCZOS)
 
 if __name__=='__main__':
