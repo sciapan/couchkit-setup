@@ -1,6 +1,6 @@
 # Couchkit Setup
 
-Install Prowlarr and Transmission on Bazzite with Bash and rootless Podman. Run as your desktop user without sudo.
+Run each installer independently on Bazzite as your desktop user without sudo. The download services require rootless Podman. Kodi requires Flatpak.
 
 ## Install Prowlarr and Transmission
 
@@ -26,13 +26,24 @@ You can also set `COUCHKIT_DOWNLOADS_DIR`. The command-line option takes priorit
 
 Transmission always sees `/downloads` inside its container. Keep unfinished files in `incomplete/` and all finished files together in `complete/`. Point any media organizer at the selected host directory’s `complete/` subfolder. If your organizer expects a fixed path, choose that download root during setup.
 
-## First launch
+## First launch of the download services
 
 1. Open [Prowlarr](http://127.0.0.1:9696) and set up authentication and indexers.
 2. In Settings → Download Clients, add Transmission at 127.0.0.1 port 9091 without SSL. Test and save.
 3. Open [Transmission](http://127.0.0.1:9091). Confirm completed downloads go to /downloads/complete and incomplete files to /downloads/incomplete. Both interfaces are guest-local. Transmission has no password configured by this script.
 4. Download a small permitted test file and verify its owner with `ls -ln` in your chosen complete folder. Compare with `id`. Check logs with `podman logs --tail 30 transmission` if needed.
 
+## Install Kodi
+
+```bash
+./scripts/install-kodi.sh --check
+./scripts/install-kodi.sh
+```
+
+The installer checks for `tv.kodi.Kodi` in both user and system Flatpak installations. It leaves existing installations alone. For a new install, it uses your user Flathub remote if available, then the system remote. If neither exists, it adds Flathub for your account. The check only inspects local state.
+
+Launch Kodi from the desktop menu or run `flatpak run tv.kodi.Kodi`. To launch from Steam, use **Games → Add a Non-Steam Game** and select Kodi. Leave Proton disabled. The script does not change media permissions, sources, profiles or startup scanning. For automatic scans, enable **Settings → Media → Library → Video Library → Update library on startup** in Kodi.
+
 ## Development
 
-Run `bash tests/prowlarr-transmission.sh` as a regular user. The test simulates Podman and uses a temporary home directory. Real container startup and ownership need a fresh Bazzite VM test. This module does not configure automatic startup or install desktop applications.
+Run `bash tests/prowlarr-transmission.sh` and `bash tests/kodi.sh` as a regular user. Both tests simulate external commands in a temporary directory. Validate actual installations in a fresh Bazzite VM.
