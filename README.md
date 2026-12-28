@@ -1,6 +1,6 @@
 # Couchkit Setup
 
-Run each installer independently on Bazzite as your desktop user without sudo. The download services require rootless Podman. Kodi requires Flatpak.
+Run each installer independently on Bazzite as your desktop user without sudo. The download services require rootless Podman. Kodi and VacuumTube require Flatpak.
 
 ## Install Prowlarr and Transmission
 
@@ -44,6 +44,17 @@ The installer checks for `tv.kodi.Kodi` in both user and system Flatpak installa
 
 Launch Kodi from the desktop menu or run `flatpak run tv.kodi.Kodi`. To launch from Steam, use **Games → Add a Non-Steam Game** and select Kodi. Leave Proton disabled. The script does not change media permissions, sources, profiles or startup scanning. For automatic scans, enable **Settings → Media → Library → Video Library → Update library on startup** in Kodi.
 
+## Install VacuumTube
+
+```bash
+./scripts/install-vacuumtube.sh --check
+./scripts/install-vacuumtube.sh
+```
+
+[VacuumTube](https://github.com/shy1132/VacuumTube) provides a controller-friendly YouTube interface. The installer checks both Flatpak scopes for `rocks.shy.VacuumTube` and leaves existing installations untouched. For a fresh install it prefers user Flathub, then system Flathub. It adds Flathub for your account only if missing. The check is read-only.
+
+Run `flatpak run rocks.shy.VacuumTube` or launch it from the desktop menu. In Steam, choose **Games → Add a Non-Steam Game**, select VacuumTube and use the Gamepad layout. Leave Proton disabled.
+
 ## Development
 
-Run `bash tests/prowlarr-transmission.sh` and `bash tests/kodi.sh` as a regular user. Both tests simulate external commands in a temporary directory. Validate actual installations in a fresh Bazzite VM.
+Run `bash tests/prowlarr-transmission.sh`, `bash tests/kodi.sh` and `bash tests/vacuumtube.sh` as a regular user. The tests simulate external commands in temporary directories. Validate actual installations in a fresh Bazzite VM.
