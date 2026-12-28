@@ -57,6 +57,15 @@ if [[ $mode == --start ]]; then
     running=$(podman container inspect "$name" --format '{{.State.Running}}')
     if [[ $running != true ]]; then podman start "$name"; fi
   done
+  # A detached start can succeed even if the container exits seconds later.
+  for round in 1 2 3; do
+    sleep 3
+    for name in transmission prowlarr; do
+      running=$(podman container inspect "$name" --format '{{.State.Running}}')
+      [[ $running == true ]] || fail "$name stopped during startup. Check podman logs --tail 30 $name."
+    done
+  done
+  echo 'Transmission and Prowlarr stayed running through the startup checks.'
   exit 0
 fi
 
@@ -88,6 +97,7 @@ StartLimitBurst=6
 
 [Service]
 Type=oneshot
+RemainAfterExit=yes
 ExecStart=/usr/bin/bash "%h/.local/libexec/couchkit-media-start" --start $pod
 Restart=on-failure
 RestartSec=15s
@@ -97,5 +107,6 @@ WantedBy=default.target
 UNIT
 systemctl --user daemon-reload
 loginctl enable-linger "$(id -u)"
-systemctl --user enable --now "$unit"
+systemctl --user enable "$unit"
+systemctl --user restart "$unit"
 echo 'Enabled Couchkit startup at boot. Check running services with podman ps.'

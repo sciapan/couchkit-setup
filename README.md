@@ -53,7 +53,7 @@ podman ps --pod
 journalctl --user -u couchkit-media.service -b --no-pager
 ```
 
-This is a one-shot startup task. An inactive unit after a successful run is normal. It retries startup failures at 15-second intervals up to six attempts. It does not monitor the applications for later crashes. If a drive mounts late, check storage and run `systemctl --user start couchkit-media.service` once available.
+This is a one-shot startup task. It checks both containers three times over nine seconds. An early exit fails the task so systemd can retry. A successful unit shows active (exited). It retries startup failures at 15-second intervals up to six attempts. It does not monitor the applications for later crashes. If a drive mounts late, check storage and run `systemctl --user restart couchkit-media.service` once available.
 
 Disable future starts with `./scripts/configure-autostart.sh --disable`. This leaves the containers running and preserves the account’s linger setting. If you enabled lingering solely for Couchkit and no other user services depend on it, you can separately run `loginctl disable-linger "$(id -u)"`.
 
