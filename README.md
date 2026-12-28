@@ -33,6 +33,30 @@ Transmission always sees `/downloads` inside its container. Keep unfinished file
 3. Open [Transmission](http://127.0.0.1:9091). Confirm completed downloads go to /downloads/complete and incomplete files to /downloads/incomplete. Both interfaces are guest-local. Transmission has no password configured by this script.
 4. Download a small permitted test file and verify its owner with `ls -ln` in your chosen complete folder. Compare with `id`. Check logs with `podman logs --tail 30 transmission` if needed.
 
+## Start the download services automatically
+
+Run as the same desktop user that owns both containers. The script discovers the shared pod by inspecting `prowlarr` and `transmission`. It checks Transmission’s download mount and its complete and incomplete folders. It never starts the whole pod or any backup containers.
+
+```bash
+./scripts/configure-autostart.sh --check
+./scripts/configure-autostart.sh
+```
+
+The first command only checks the setup. The second starts the two services now and installs a systemd user unit that starts them at boot, before login. The helper is copied to `~/.local/libexec/couchkit-media-start`, so the repository can be moved. Rerun setup if you replace the pod.
+
+Boot startup enables [systemd lingering](https://www.freedesktop.org/software/systemd/man/latest/loginctl.html) for your entire account. Other enabled user services may also start at boot and stay available after logout. Use this only if your home and download storage are available before login.
+
+After reboot, verify both containers are running and check the startup log.
+
+```bash
+podman ps --pod
+journalctl --user -u couchkit-media.service -b --no-pager
+```
+
+This is a one-shot startup task. An inactive unit after a successful run is normal. It retries startup failures at 15-second intervals up to six attempts. It does not monitor the applications for later crashes. If a drive mounts late, check storage and run `systemctl --user start couchkit-media.service` once available.
+
+Disable future starts with `./scripts/configure-autostart.sh --disable`. This leaves the containers running and preserves the account’s linger setting. If you enabled lingering solely for Couchkit and no other user services depend on it, you can separately run `loginctl disable-linger "$(id -u)"`.
+
 ## Install Kodi
 
 ```bash
@@ -57,4 +81,4 @@ Run `flatpak run rocks.shy.VacuumTube` or launch it from the desktop menu. In St
 
 ## Development
 
-Run `bash tests/prowlarr-transmission.sh`, `bash tests/kodi.sh` and `bash tests/vacuumtube.sh` as a regular user. The tests simulate external commands in temporary directories. Validate actual installations in a fresh Bazzite VM.
+Run `bash tests/autostart.sh`, `bash tests/prowlarr-transmission.sh`, `bash tests/kodi.sh` and `bash tests/vacuumtube.sh` as a regular user. The tests simulate external commands in temporary directories. Validate actual installations in a fresh Bazzite VM.
