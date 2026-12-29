@@ -57,6 +57,19 @@ This is a one-shot startup task. It checks both containers three times over nine
 
 Disable future starts with `./scripts/configure-autostart.sh --disable`. This leaves the containers running and preserves the account’s linger setting. If you enabled lingering solely for CouchKit and no other user services depend on it, you can separately run `loginctl disable-linger "$(id -u)"`.
 
+## Install CouchKit Fetch
+
+On Linux x86-64, run as your desktop user with curl, sha256sum, tar, gzip and Python 3 installed.
+
+```bash
+./scripts/install-fetch.sh --check
+./scripts/install-fetch.sh
+```
+
+The check works offline. Setup downloads the [v0.1.0 preview](https://github.com/sciapan/couchkit-fetch/releases/tag/v0.1.0) without a GitHub login, verifies its pinned SHA256 checksum and runs the bundled installer. Quit Fetch before updating. Setup skips an existing installation of this version, refuses downgrades and leaves saved connections in place.
+
+Open **CouchKit Fetch** from the applications menu. For the local services above, keep the defaults and choose **Connect**. For Gaming Mode, use Steam’s **Add a Non-Steam Game** to select CouchKit Fetch, choose the Gamepad layout and leave Proton disabled.
+
 ## Install Kodi
 
 ```bash
@@ -101,6 +114,6 @@ The script adds shortcuts and fills missing icon paths in the selected profile�
 
 ## Development
 
-Run `bash tests/autostart.sh`, `bash tests/prowlarr-transmission.sh`, `bash tests/kodi.sh` and `bash tests/vacuumtube.sh` as a regular user. The tests simulate external commands in temporary directories. Validate actual installations in a fresh Bazzite VM.
+Run `bash tests/autostart.sh`, `bash tests/prowlarr-transmission.sh`, `bash tests/kodi.sh` `bash tests/vacuumtube.sh` and `bash tests/fetch.sh` as a regular user. The tests simulate external commands in temporary directories. Validate actual installations in a fresh Bazzite VM.
 
 Run `python3 -IB tests/steam.py` for isolated Steam tests. The bundled PNG files are ready to use. Regenerating them with `python3 tools/steam-art.py` requires Pillow and Ubuntu fonts.

@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+usage() {
+  cat <<'HELP'
+Usage: ./scripts/install-fetch.sh [--check]
+  --check    Preview the installation without downloading or writing files.
+  -h, --help Show this help.
+HELP
+}
+fail() { echo "$*" >&2; exit 1; }
+(( $# <= 1 )) || { usage >&2; exit 2; }
+case ${1:-} in
+  --check|'') ;;
+  -h|--help) usage; exit 0 ;;
+  *) usage >&2; exit 2 ;;
+esac
+
+(( EUID != 0 )) || fail 'Run as your desktop user without sudo.'
+[[ $(uname -s) == Linux && $(uname -m) == x86_64 ]] || fail 'Fetch requires Linux x86-64.'
+[[ ${HOME:-} == /* ]] || fail 'Set HOME to your desktop home directory.'
+for tool in curl sha256sum tar gzip python3; do
+  command -v "$tool" >/dev/null || fail "Missing requirement: $tool"
+done
+
+version=0.1.0
+digest=2d42355c8e51d6009a03bcbad43a6adcbe16ba9d106049cb3bbf41521b2ed25c
+archive=couchkit-fetch-linux-x64.tar.gz
+url="https://github.com/sciapan/couchkit-fetch/releases/download/v$version/$archive"
+base="$HOME/.local/share"
+target="$base/couchkit-fetch"
+launcher="$base/applications/couchkit-fetch.desktop"
+manifest="$target/resources/app/package.json"
+
+[[ ! -L $launcher && ! -L $target ]] || fail 'Refusing to replace a symlink. Check the Fetch installation.'
+if [[ -e $launcher ]]; then
+  [[ -f $launcher ]] && grep -Fxq "Exec=\"$target/couchkit-fetch\"" "$launcher" ||
+    fail "Unrecognized launcher: $launcher"
+fi
+if [[ -e $target ]]; then
+  [[ -f $manifest ]] || fail "Unrecognized installation: $target"
+  installed=$(python3 -I -B - "$manifest" "$version" <<'PY'
+import json, sys
+with open(sys.argv[1]) as source:
+    app = json.load(source)
+if app.get('name') != 'couchkit-fetch':
+    sys.exit('Unrecognized Fetch installation.')
+installed = app.get('version', '')
+if not all(part.isdecimal() for part in installed.split('.')) or installed.count('.') != 2:
+    sys.exit('Unrecognized Fetch version.')
+if tuple(map(int, installed.split('.'))) > tuple(map(int, sys.argv[2].split('.'))):
+    sys.exit('A newer Fetch version is installed. Refusing to downgrade.')
+print(installed)
+PY
+  )
+  echo "Detected CouchKit Fetch $installed"
+  if [[ -x $target/couchkit-fetch && -f $launcher && $installed == "$version" ]]; then
+    echo 'CouchKit Fetch is already installed. No changes made.'
+    exit 0
+  fi
+  echo 'Quit Fetch before updating. Existing connection settings will be preserved.'
+fi
+
+echo "Install CouchKit Fetch $version from $url into $target."
+if [[ ${1:-} == --check ]]; then exit 0; fi
+mkdir -p "$base"
+stage=$(mktemp -d "$base/.fetch.XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+cd "$stage"
+curl -q -fsSL --proto '=https' --retry 2 -o "$archive" "$url"
+echo "$digest  $archive" | sha256sum -c - || fail 'Fetch checksum mismatch. Installation stopped.'
+tar -xzf "$archive"
+bash couchkit-fetch/install.sh
+[[ -x $target/couchkit-fetch && -f $launcher ]] || fail 'Incomplete Fetch installation.'
+echo 'Launch CouchKit Fetch from the applications menu.'
