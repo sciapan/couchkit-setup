@@ -87,11 +87,16 @@ def record(index, appid, title, exe, options, icon):
 
 
 def applications():
+    """Detect the two Flatpaks and Fetch's native desktop installation."""
     if shutil.which('flatpak'):
         ids = subprocess.check_output(['flatpak','list','--app','--columns=application'], text=True).splitlines()
         for title, app in FLATPAKS.items():
             if app in ids:
                 yield title, f'"{shutil.which("flatpak")}"', f'run {app}', app
+
+    fetch = Path.home() / '.local/share/couchkit-fetch/couchkit-fetch'
+    if fetch.is_file() and os.access(fetch, os.X_OK):
+        yield 'CouchKit Fetch', f'"{fetch}"', '', str(fetch)
 
 
 def profile(home, account):
@@ -121,6 +126,8 @@ def steam_open():
 
 
 def targets(entry, identity):
+    if os.path.isabs(identity):
+        return entry.get('exe', '').strip('"') == identity
     if entry.get('flatpakappid') == identity:
         return True
     exe = Path(entry.get('exe','').strip('"')).name
@@ -177,9 +184,10 @@ def update(config, apps, check, artwork):
             index += 1
         if artwork:
             for suffix, key in [('', 'wide'), ('p', 'cover'), ('_icon', 'icon'), ('_hero', 'hero'), ('_logo', 'logo')]:
+                asset = ASSETS / title.replace(' ', '') / (key + '.png')
+                dest = grid / f'{appid}{suffix}.png'
                 if f'{appid}{suffix}' not in existing:
-                    asset = ASSETS / title.replace(' ','') / (key+'.png')
-                    images[grid / f'{appid}{suffix}.png'] = asset.read_bytes()
+                    images[dest] = asset.read_bytes()
     result = data[:-2] + additions + data[-2:]
     for offset, content in sorted(edits, reverse=True):
         result = result[:offset] + content + result[offset:]
@@ -208,7 +216,7 @@ def update(config, apps, check, artwork):
 
 
 def main():
-    args = argparse.ArgumentParser(prog='configure-steam.sh', description='Register installed Kodi and VacuumTube Flatpaks in native Steam.')
+    args = argparse.ArgumentParser(prog='configure-steam.sh', description='Register Kodi, VacuumTube and CouchKit Fetch in native Steam.')
     args.add_argument('--check', action='store_true', help='Preview without writing files')
     args.add_argument('--account', help='Numeric Steam userdata directory')
     args.add_argument('--no-artwork', action='store_true', help='Only add shortcuts')

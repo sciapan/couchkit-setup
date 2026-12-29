@@ -92,9 +92,9 @@ Launch Kodi from the desktop menu or run `flatpak run tv.kodi.Kodi`. To launch f
 
 Run `flatpak run rocks.shy.VacuumTube` or launch it from the desktop menu. In Steam, choose **Games → Add a Non-Steam Game**, select VacuumTube and use the Gamepad layout. Leave Proton disabled.
 
-## Add Kodi and VacuumTube to Steam
+## Add Kodi, VacuumTube and CouchKit Fetch to Steam
 
-Run this on the same Linux desktop as native Steam and the installed Flatpaks. It requires Python 3 and the bundled scripts/lib and assets directories. Sign in to Steam once to create a profile.
+Run this on the same Linux desktop as native Steam and the apps you want to add. It requires Python 3 and the bundled scripts/lib and assets directories. Sign in to Steam once to create a profile.
 
 ```bash
 ./scripts/configure-steam.sh --check
@@ -108,7 +108,7 @@ Review the preview, then **exit Steam completely** in Desktop Mode before applyi
 
 If prompted, add `--account ID` with the numeric userdata folder shown in the preview. Add `--no-artwork` for shortcuts only. Reopen Steam and check Library → Non-Steam. Verify each app launches with Proton disabled. Select the Gamepad layout manually if needed.
 
-Only installed Kodi and VacuumTube Flatpaks are considered. Rerun setup to fill blank Steam library icons on existing shortcuts, even if the artwork was already installed. Setup uses the existing grid icon when available or installs the bundled CouchKit icon. It preserves configured icon paths, other shortcut settings and existing artwork files. It also installs missing covers, wide tiles, heroes and logos. A same-name shortcut with an unknown target is left untouched. This script does not manage favorites or controller profiles.
+Setup detects the Kodi and VacuumTube Flatpaks and the native CouchKit Fetch executable at `~/.local/share/couchkit-fetch/couchkit-fetch`. Rerun setup to fill blank Steam library icons on existing shortcuts, even if the artwork was already installed. Setup uses the existing grid icon when available or installs the bundled CouchKit icon. It preserves configured icon paths, other shortcut settings and all existing artwork. It also installs missing covers, wide tiles, heroes and logos. A same-name shortcut with an unknown target is left untouched. This script does not manage favorites or controller profiles.
 
 The script adds shortcuts and fills missing icon paths in the selected profile’s binary `config/shortcuts.vdf`. Before replacing an existing file it prints a backup path. To roll back, exit Steam, save a copy of the current file, then restore the backup as `shortcuts.vdf` in that directory. Artwork is stored separately under `config/grid/`. Steam Flatpak profiles are outside this script’s scope.
 
@@ -116,4 +116,4 @@ The script adds shortcuts and fills missing icon paths in the selected profile�
 
 Run `bash tests/autostart.sh`, `bash tests/prowlarr-transmission.sh`, `bash tests/kodi.sh` `bash tests/vacuumtube.sh` and `bash tests/fetch.sh` as a regular user. The tests simulate external commands in temporary directories. Validate actual installations in a fresh Bazzite VM.
 
-Run `python3 -IB tests/steam.py` for isolated Steam tests. The bundled PNG files are ready to use. Regenerating them with `python3 tools/steam-art.py` requires Pillow and Ubuntu fonts.
+Run `python3 -IB tests/steam.py` for isolated Steam tests. The bundled PNG files are ready to use. To export the five Steam formats from the source sheets in `tools/artwork/`, run `node tools/steam-art.cjs` with Sharp 0.35.5 available. Node and Sharp are only needed when regenerating artwork.
