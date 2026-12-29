@@ -1,4 +1,4 @@
-"""Add shortcuts and fill missing icons without reserializing any existing binary KeyValues records."""
+"""Add shortcuts and update library icons without reserializing any existing binary KeyValues records."""
 import argparse
 import os
 from pathlib import Path
@@ -37,7 +37,7 @@ def parse(data, icon_slots=None):
             if kind == 8:
                 # Missing field: insert just before this shortcut's end marker.
                 if depth == 2 and icon_slots is not None:
-                    icon_slots.setdefault(index, (pos - 1, b'\x01icon\0'))
+                    icon_slots.setdefault(index, (pos - 1, pos - 1, b'\x01icon\0'))
                 return result
             key = string().lower()
             if key in result:
@@ -45,10 +45,10 @@ def parse(data, icon_slots=None):
             if kind == 0:
                 value = table(depth + 1, key)
             elif kind == 1:
-                # Empty field: insert the path before its existing terminator.
-                if depth == 2 and key == 'icon' and icon_slots is not None:
-                    icon_slots[index] = (pos, b'')
+                start = pos
                 value = string()
+                if depth == 2 and key == 'icon' and icon_slots is not None:
+                    icon_slots[index] = (start, pos, b'')
             elif kind == 2:
                 value, = struct.unpack('<I', read(4))
             elif kind in (3, 4, 6, 7, 10):
@@ -153,7 +153,8 @@ def update(config, apps, check, artwork):
     index = max(map(int, entries), default=-1) + 1
     additions = bytearray()
     images = {}
-    existing = {f.stem.lower(): f for f in sorted(grid.iterdir())} if artwork and grid.is_dir() else {}
+    managed = set()
+    artwork_changes = set()  # Count each Steam slot once, including icon path edits.
     for title, exe, options, identity in apps:
         match_index = next((k for k, e in entries.items() if targets(e, identity)), None)
         match = entries.get(match_index)
@@ -172,12 +173,16 @@ def update(config, apps, check, artwork):
             ids.add(appid)
             print(f'{title}: add shortcut')
         icon = ''
-        if artwork and (match is None or match.get('icon', '') == ''):
-            icon_path = existing.get(f'{appid}_icon', grid / f'{appid}_icon.png')
+        if artwork:
+            icon_path = grid / f'{appid}_icon.png'
             icon = str(icon_path)
-            if match is not None:
-                offset, prefix = icon_slots[match_index]
-                edits.append((offset, prefix + os.fsencode(icon) + (b'\0' if prefix else b'')))
+            if match is None or match.get('icon') != icon:
+                artwork_changes.add(icon_path.stem)
+            if match is not None and match.get('icon') != icon:
+                if not isinstance(match.get('icon', ''), str):
+                    raise ValueError(f'Unexpected icon field for {title}.')
+                start, end, prefix = icon_slots[match_index]
+                edits.append((start, end, prefix + os.fsencode(icon) + b'\0'))
                 print(f'{title}: set library icon to {icon_path.name}')
         if match is None:
             additions.extend(record(index, appid, title, exe, options, icon))
@@ -186,14 +191,30 @@ def update(config, apps, check, artwork):
             for suffix, key in [('', 'wide'), ('p', 'cover'), ('_icon', 'icon'), ('_hero', 'hero'), ('_logo', 'logo')]:
                 asset = ASSETS / title.replace(' ', '') / (key + '.png')
                 dest = grid / f'{appid}{suffix}.png'
-                if f'{appid}{suffix}' not in existing:
-                    images[dest] = asset.read_bytes()
+                managed.add(dest)
+                content = asset.read_bytes()
+                if dest.is_symlink():
+                    raise ValueError(f'Refusing to replace artwork symlink: {dest}')
+                if not dest.exists() or dest.read_bytes() != content:
+                    images[dest] = content
+                    artwork_changes.add(dest.stem)
+    # Remove competing formats only for these exact Steam artwork slots.
+    obsolete = []
+    if managed and grid.is_dir():
+        stems = {dest.stem for dest in managed}
+        for file in grid.iterdir():
+            if (file not in managed and file.stem.lower() in stems
+                    and file.suffix.lower() in {'.png', '.jpg', '.jpeg', '.webp', '.ico', '.tga', '.gif'}
+                    and not file.is_symlink() and file.is_file()):
+                obsolete.append(file)
+                artwork_changes.add(file.stem.lower())
+                print(f'Remove alternate artwork: {file.name}')
     result = data[:-2] + additions + data[-2:]
-    for offset, content in sorted(edits, reverse=True):
-        result = result[:offset] + content + result[offset:]
+    for start, end, content in sorted(edits, reverse=True):
+        result = result[:start] + content + result[end:]
     parse(result)
-    print(f'New artwork files: {len(images)}')
-    if check or (result == data and not images):
+    print(f'Artwork items to update: {len(artwork_changes)}')
+    if check or (result == data and not images and not obsolete):
         return
     if steam_open():
         raise ValueError('Exit Steam completely before applying changes.')
@@ -210,8 +231,11 @@ def update(config, apps, check, artwork):
     if images:
         grid.mkdir(exist_ok=True)
         for dest, content in images.items():
-            with dest.open('xb') as out:
-                out.write(content)
+            with tempfile.NamedTemporaryFile(dir=grid, delete=False) as temp:
+                temp.write(content)
+            os.replace(temp.name, dest)
+    for file in obsolete:
+        file.unlink()
     print('Done. Reopen Steam to view your library.')
 
 
@@ -219,7 +243,7 @@ def main():
     args = argparse.ArgumentParser(prog='configure-steam.sh', description='Register Kodi, VacuumTube and CouchKit Fetch in native Steam.')
     args.add_argument('--check', action='store_true', help='Preview without writing files')
     args.add_argument('--account', help='Numeric Steam userdata directory')
-    args.add_argument('--no-artwork', action='store_true', help='Only add shortcuts')
+    args.add_argument('--preserve-artwork', action='store_true', help='Add missing shortcuts without changing icons or artwork')
     opts = args.parse_args()
     if os.geteuid() == 0:
         args.error('Run as the desktop user, without sudo.')
@@ -229,7 +253,7 @@ def main():
     if not apps:
         print('No supported apps detected.')
         return
-    update(config, apps, opts.check, not opts.no_artwork)
+    update(config, apps, opts.check, not opts.preserve_artwork)
 
 
 if __name__ == '__main__':
