@@ -95,9 +95,9 @@ Review the preview, then **exit Steam completely** in Desktop Mode before applyi
 
 If prompted, add `--account ID` with the numeric userdata folder shown in the preview. Add `--no-artwork` for shortcuts only. Reopen Steam and check Library → Non-Steam. Verify each app launches with Proton disabled. Select the Gamepad layout manually if needed.
 
-Only installed Kodi and VacuumTube Flatpaks are considered. Existing shortcuts are preserved. Matching apps can receive missing CouchKit artwork, including a cover, wide tile, hero, logo and icon. Existing artwork files are skipped. A same-name shortcut with an unknown target is left untouched. This script does not manage favorites or controller profiles.
+Only installed Kodi and VacuumTube Flatpaks are considered. Rerun setup to fill blank Steam library icons on existing shortcuts, even if the artwork was already installed. Setup uses the existing grid icon when available or installs the bundled CouchKit icon. It preserves configured icon paths, other shortcut settings and existing artwork files. It also installs missing covers, wide tiles, heroes and logos. A same-name shortcut with an unknown target is left untouched. This script does not manage favorites or controller profiles.
 
-The script appends records to the selected profile’s binary `config/shortcuts.vdf`. Before replacing an existing file it prints a backup path. To roll back, exit Steam, save a copy of the current file, then restore the backup as `shortcuts.vdf` in that directory. Artwork is stored separately under `config/grid/`. Steam Flatpak profiles are outside this script’s scope.
+The script adds shortcuts and fills missing icon paths in the selected profile’s binary `config/shortcuts.vdf`. Before replacing an existing file it prints a backup path. To roll back, exit Steam, save a copy of the current file, then restore the backup as `shortcuts.vdf` in that directory. Artwork is stored separately under `config/grid/`. Steam Flatpak profiles are outside this script’s scope.
 
 ## Development
 

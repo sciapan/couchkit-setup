@@ -1,4 +1,4 @@
-"""Append shortcuts without reserializing any existing binary KeyValues records."""
+"""Add shortcuts and fill missing icons without reserializing any existing binary KeyValues records."""
 import argparse
 import os
 from pathlib import Path
@@ -15,7 +15,7 @@ EMPTY = b'\0shortcuts\0\x08\x08'
 FLATPAKS = {'Kodi': 'tv.kodi.Kodi', 'VacuumTube': 'rocks.shy.VacuumTube'}
 
 
-def parse(data):
+def parse(data, icon_slots=None):
     pos = 0
 
     def read(size):
@@ -28,20 +28,26 @@ def parse(data):
     def string():
         return read(data.index(b'\0', pos) - pos + 1)[:-1].decode('utf8', 'surrogateescape')
 
-    def table(depth):
+    def table(depth, index=None):
         if depth > 24:
             raise ValueError('Unexpected VDF nesting')
         result = {}
         while True:
             kind = read(1)[0]
             if kind == 8:
+                # Missing field: insert just before this shortcut's end marker.
+                if depth == 2 and icon_slots is not None:
+                    icon_slots.setdefault(index, (pos - 1, b'\x01icon\0'))
                 return result
             key = string().lower()
             if key in result:
                 raise ValueError('Duplicate VDF field')
             if kind == 0:
-                value = table(depth + 1)
+                value = table(depth + 1, key)
             elif kind == 1:
+                # Empty field: insert the path before its existing terminator.
+                if depth == 2 and key == 'icon' and icon_slots is not None:
+                    icon_slots[index] = (pos, b'')
                 value = string()
             elif kind == 2:
                 value, = struct.unpack('<I', read(4))
@@ -133,14 +139,17 @@ def update(config, apps, check, artwork):
         raise ValueError('Refusing to write through a Steam file or grid symlink.')
     original = path.read_bytes() if path.exists() else None
     data = EMPTY if original is None else original
-    entries = parse(data)
+    icon_slots = {}
+    entries = parse(data, icon_slots)
+    edits = []
     ids = {e.get('appid') for e in entries.values()}
     index = max(map(int, entries), default=-1) + 1
     additions = bytearray()
     images = {}
-    existing = {f.stem.lower() for f in grid.iterdir()} if artwork and grid.is_dir() else set()
+    existing = {f.stem.lower(): f for f in sorted(grid.iterdir())} if artwork and grid.is_dir() else {}
     for title, exe, options, identity in apps:
-        match = next((e for e in entries.values() if targets(e, identity)), None)
+        match_index = next((k for k, e in entries.items() if targets(e, identity)), None)
+        match = entries.get(match_index)
         if match is None and any(e.get('appname','').casefold()==title.casefold() for e in entries.values()):
             print(f'{title}: same name, different target. Skipping.')
             continue
@@ -155,7 +164,15 @@ def update(config, apps, check, artwork):
                 raise ValueError(f'Steam ID collision for {title}. No files changed.')
             ids.add(appid)
             print(f'{title}: add shortcut')
-            icon = str(grid / f'{appid}_icon.png') if artwork and f'{appid}_icon' not in existing else ''
+        icon = ''
+        if artwork and (match is None or match.get('icon', '') == ''):
+            icon_path = existing.get(f'{appid}_icon', grid / f'{appid}_icon.png')
+            icon = str(icon_path)
+            if match is not None:
+                offset, prefix = icon_slots[match_index]
+                edits.append((offset, prefix + os.fsencode(icon) + (b'\0' if prefix else b'')))
+                print(f'{title}: set library icon to {icon_path.name}')
+        if match is None:
             additions.extend(record(index, appid, title, exe, options, icon))
             index += 1
         if artwork:
@@ -164,15 +181,17 @@ def update(config, apps, check, artwork):
                     asset = ASSETS / title.replace(' ','') / (key+'.png')
                     images[grid / f'{appid}{suffix}.png'] = asset.read_bytes()
     result = data[:-2] + additions + data[-2:]
+    for offset, content in sorted(edits, reverse=True):
+        result = result[:offset] + content + result[offset:]
     parse(result)
     print(f'New artwork files: {len(images)}')
-    if check or (not additions and not images):
+    if check or (result == data and not images):
         return
     if steam_open():
         raise ValueError('Exit Steam completely before applying changes.')
     if (path.read_bytes() if path.exists() else None) != original:
         raise ValueError('Steam shortcuts changed during setup. Retry.')
-    if additions:
+    if result != data:
         if original is not None:
             with tempfile.NamedTemporaryFile(dir=config, prefix='shortcuts.vdf.backup-', delete=False) as backup:
                 backup.write(original)
