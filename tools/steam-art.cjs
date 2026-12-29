@@ -26,7 +26,10 @@ async function exportApp([name, left], row) {
   const cover = await sheet('covers').extract({left, top: 45, width: 495, height: 903})
     .extend({left: 53, right: 54, extendWith: 'copy'}).png().toBuffer()
   await save(sharp(cover).resize(600, 900), 'cover')
-  await save(sheet('covers').extract({left: left + 115, top: 283, width: 265, height: 265})
+  // Center the sofa below the app symbol and pad the background to a square.
+  const sofa = await sheet('covers').extract({left, top: 544, width: 495, height: 404})
+    .extend({top: 51, bottom: 40, extendWith: 'copy'}).png().toBuffer()
+  await save(sharp(sofa)
     .resize(256, 256), 'icon')
   const banner = await sheet('heroes').extract({left: 0, top: row * 418 + 1, width: 1254, height: 416})
     .png().toBuffer()
