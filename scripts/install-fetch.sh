@@ -58,10 +58,7 @@ print(installed)
 PY
   )
   echo "Detected CouchKit Fetch $installed"
-  # Early 0.2.0 test builds used the stable version number. Require a
-  # verified archive receipt before skipping a same-version installation.
-  if [[ -x $target/couchkit-fetch && -f $launcher && $installed == "$version" ]] &&
-     { [[ $version == 0.1.1 ]] || grep -Fxq "$digest" "$target/.fetch-sha256" 2>/dev/null; }; then
+  if [[ -x $target/couchkit-fetch && -f $launcher && $installed == "$version" ]]; then
     echo 'CouchKit Fetch is already installed. No changes made.'
     exit 0
   fi
@@ -79,5 +76,4 @@ echo "$digest  $archive" | sha256sum -c - || fail 'Fetch checksum mismatch. Inst
 tar -xzf "$archive"
 bash couchkit-fetch/install.sh
 [[ -x $target/couchkit-fetch && -f $launcher ]] || fail 'Incomplete Fetch installation.'
-printf '%s\n' "$digest" > "$target/.fetch-sha256"
 echo 'Launch CouchKit Fetch from the applications menu.'
