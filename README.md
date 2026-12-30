@@ -1,6 +1,6 @@
 # CouchKit Setup
 
-Run each installer independently on Bazzite as your desktop user without sudo. The download services require rootless Podman. Kodi and VacuumTube require Flatpak.
+Set up a Bazzite media PC in Desktop Mode. Run Setup from Konsole as your desktop user without sudo. The download services require rootless Podman. Kodi and VacuumTube require Flatpak.
 
 ## Before installing
 
@@ -8,7 +8,45 @@ Use a trusted single-user machine. Both service ports bind to loopback, but othe
 
 New download folders are private to your account on filesystems that support Unix permissions. Existing permissions are preserved. Review logs and screenshots before sharing them. Remove usernames, paths, Steam IDs, indexer details, API keys and download names. Never share Steam backups or service configuration volumes.
 
-## Install Prowlarr and Transmission
+## Quick start
+
+Use Python 3 with the standard curses module. For Steam shortcuts, sign in to native Steam once and exit it completely before applying changes. Quit Fetch before updating it.
+
+```bash
+git clone https://github.com/sciapan/couchkit-setup.git
+cd couchkit-setup
+./setup.sh
+```
+
+1. Use **↑/↓** to move and **Space** to toggle components. All six start selected.
+2. Press **D** to edit the download directory. Leave it blank to reuse an existing mount or use `~/Downloads/CouchKit` on a fresh install. For a new path, choose an empty, dedicated directory.
+3. Press **Enter** to check the selected components. Scroll with the arrow keys, Page Down or Space. **End** jumps to the confirmation. Review the proposed changes, especially account-wide lingering for autostart and replacement of Steam artwork.
+4. Press **Y** at the bottom to apply, **Esc** to go back or **Q** to quit. Setup shows live installer output and a final report.
+
+On a new installation, Setup checks autostart after creating the containers. Steam runs last and detects all supported installed apps, including those installed in an earlier session. A failed service installation blocks autostart. Independent steps continue. Resolve pending or failed steps and run `./setup.sh` again to select them. Completed changes stay in place.
+
+| Command | Purpose |
+|---|---|
+| `./setup.sh --check` | Print a read-only preview of all components without opening curses |
+| `./setup.sh --all` | Go straight to review with everything selected, still requiring confirmation |
+| `./setup.sh --downloads-dir "$HOME/Media/Downloads"` | Prefill a custom download path |
+| `./setup.sh --account 12345678` | Choose a native Steam userdata directory when several profiles exist |
+| `./setup.sh --preserve-artwork` | Add missing shortcuts while keeping existing Steam icons and artwork |
+
+A pending check or incomplete installation returns a nonzero exit status. If curses is unavailable, use the individual scripts below.
+
+### After installation
+
+- [Configure Prowlarr and Transmission](#first-launch-of-the-download-services) before sending downloads from Fetch.
+- Open **CouchKit Fetch** and choose **Connect** for local services or **Organize** to work offline. For custom storage, add the host's `complete/` directory as a source.
+- Launch Kodi once and close it. Use **Organize → Library settings → Set up Kodi** in Fetch to review media access and sources.
+- Reopen Steam, check the non-Steam shortcuts, select the Gamepad layout and leave Proton disabled.
+
+## Advanced installation
+
+Each script works independently. Run only the steps you need. If you used the wizard, the sections below provide details and verification commands.
+
+### Install Prowlarr and Transmission
 
 ```bash
 ./scripts/install-prowlarr-transmission.sh --check
@@ -19,7 +57,7 @@ The check reports existing resources without starting anything. A fresh installa
 
 CouchKit marks its pod, containers and configuration volumes with `io.couchkit.setup=v1`. It records the download path on the pod as `io.couchkit.downloads` so a retry can recover the original location. Unrecognized pods are left alone. Conflicting containers or volumes can stop the installation for manual review. On an installer-managed pod, a repeat run starts stopped services and creates missing containers. It does not update images, migrate existing data, change ownership recursively or start unrelated pods. Back up configuration and downloads before manual changes.
 
-## Download storage
+### Download storage
 
 Use one download folder for all content. Fresh installs default to `~/Downloads/CouchKit`. To choose a different root, use an absolute path.
 
@@ -32,14 +70,14 @@ You can also set `COUCHKIT_DOWNLOADS_DIR`. The command-line option takes priorit
 
 Transmission always sees `/downloads` inside its container. Keep unfinished files in `incomplete/` and all finished files together in `complete/`. Point any media organizer at the selected host directory’s `complete/` subfolder. If your organizer expects a fixed path, choose that download root during setup.
 
-## First launch of the download services
+### First launch of the download services
 
 1. Open [Prowlarr](http://127.0.0.1:9696) and set up authentication and indexers.
 2. In Settings → Download Clients, add Transmission at 127.0.0.1 port 9091 without SSL. Test and save.
 3. Open [Transmission](http://127.0.0.1:9091). Confirm completed downloads go to /downloads/complete and incomplete files to /downloads/incomplete. Both interfaces are guest-local. Transmission has no password configured by this script.
 4. Download a small permitted test file and verify its owner with `ls -ln` in your chosen complete folder. Compare with `id`. Check logs with `podman logs --tail 30 transmission` if needed.
 
-## Start the download services automatically
+### Start the download services automatically
 
 Run as the same desktop user that owns both containers. The script discovers the shared pod by inspecting `prowlarr` and `transmission`. It checks Transmission’s download mount and its complete and incomplete folders. It never starts the whole pod or any backup containers.
 
@@ -63,7 +101,7 @@ This is a one-shot startup task. It checks both containers three times over nine
 
 Disable future starts with `./scripts/configure-autostart.sh --disable`. This leaves the containers running and preserves the account’s linger setting. If you enabled lingering solely for CouchKit and no other user services depend on it, you can separately run `loginctl disable-linger "$(id -u)"`.
 
-## Install CouchKit Fetch
+### Install CouchKit Fetch
 
 On Linux x86-64, run as your desktop user with curl, sha256sum, tar, gzip and Python 3 installed.
 
@@ -76,7 +114,7 @@ The check works offline. Setup downloads the [v0.2.0-rc.1 release candidate](htt
 
 Open **CouchKit Fetch** from the applications menu. For the local services above, keep the defaults and choose **Connect**. For Gaming Mode, use Steam’s **Add a Non-Steam Game** to select CouchKit Fetch, choose the Gamepad layout and leave Proton disabled.
 
-## Install Kodi
+### Install Kodi
 
 ```bash
 ./scripts/install-kodi.sh --check
@@ -87,7 +125,7 @@ The installer checks for `tv.kodi.Kodi` in both user and system Flatpak installa
 
 Launch Kodi from the desktop menu or run `flatpak run tv.kodi.Kodi`. To launch from Steam, use **Games → Add a Non-Steam Game** and select Kodi. Leave Proton disabled. The script does not change media permissions, sources, profiles or startup scanning. For automatic scans, enable **Settings → Media → Library → Video Library → Update library on startup** in Kodi.
 
-## Install VacuumTube
+### Install VacuumTube
 
 ```bash
 ./scripts/install-vacuumtube.sh --check
@@ -98,7 +136,7 @@ Launch Kodi from the desktop menu or run `flatpak run tv.kodi.Kodi`. To launch f
 
 Run `flatpak run rocks.shy.VacuumTube` or launch it from the desktop menu. In Steam, choose **Games → Add a Non-Steam Game**, select VacuumTube and use the Gamepad layout. Leave Proton disabled.
 
-## Add Kodi, VacuumTube and CouchKit Fetch to Steam
+### Add Kodi, VacuumTube and CouchKit Fetch to Steam
 
 Run this on the same Linux desktop as native Steam and the apps you want to add. It requires Python 3 and the bundled scripts/lib and assets directories. Sign in to Steam once to create a profile.
 
@@ -119,6 +157,8 @@ Setup detects the Kodi and VacuumTube Flatpaks and the native CouchKit Fetch exe
 The script adds shortcuts and updates icon paths in the selected profile’s binary `config/shortcuts.vdf`. Before replacing an existing file it prints the backup filename in the same directory. To roll back, exit Steam, save a copy of the current file, then restore the backup as `shortcuts.vdf` in that directory. The shortcut backup excludes artwork stored under `config/grid/`. Steam Flatpak profiles are outside this script’s scope.
 
 ## Development
+
+Run `python3 -IB tests/wizard.py` to exercise the wizard in a pseudo-terminal with simulated installers.
 
 Run `bash tests/autostart.sh`, `bash tests/prowlarr-transmission.sh`, `bash tests/kodi.sh` `bash tests/vacuumtube.sh` and `bash tests/fetch.sh` as a regular user. The tests simulate external commands in temporary directories. Validate actual installations in a fresh Bazzite VM.
 
