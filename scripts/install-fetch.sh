@@ -23,8 +23,8 @@ for tool in curl sha256sum tar gzip python3; do
   command -v "$tool" >/dev/null || fail "Missing requirement: $tool"
 done
 
-version=0.1.1
-digest=26989a6130cdb88d8a3097aaa2129b77d66efcdac98529232d9b4357579ed7d9
+version=0.2.0-rc.1
+digest=a2b03a8ebfea62bdd39edc4982822464012568d462f09544f8837c341836297a
 archive=couchkit-fetch-linux-x64.tar.gz
 url="https://github.com/sciapan/couchkit-fetch/releases/download/v$version/$archive"
 base="$HOME/.local/share"

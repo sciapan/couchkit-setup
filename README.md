@@ -66,7 +66,7 @@ On Linux x86-64, run as your desktop user with curl, sha256sum, tar, gzip and Py
 ./scripts/install-fetch.sh
 ```
 
-The check works offline. Setup downloads the [v0.1.1 preview](https://github.com/sciapan/couchkit-fetch/releases/tag/v0.1.1) without a GitHub login, verifies its pinned SHA256 checksum and runs the bundled installer. Quit Fetch before updating. Setup skips an existing installation of this version, refuses downgrades and leaves saved connections in place.
+The check works offline. Setup downloads the [v0.2.0-rc.1 release candidate](https://github.com/sciapan/couchkit-fetch/releases/tag/v0.2.0-rc.1) without a GitHub login, verifies its pinned SHA-256 checksum and runs the bundled installer. Quit Fetch before updating. Setup skips an existing installation of this version, refuses downgrades and leaves saved connections in place.
 
 Open **CouchKit Fetch** from the applications menu. For the local services above, keep the defaults and choose **Connect**. For Gaming Mode, use Steam’s **Add a Non-Steam Game** to select CouchKit Fetch, choose the Gamepad layout and leave Proton disabled.
 
