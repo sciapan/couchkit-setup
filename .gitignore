@@ -3,3 +3,9 @@
 *.log
 *.tar
 *.tar.gz
+
+TEMP-*
+__pycache__/
+*.vdf*
+*.pem
+*.key

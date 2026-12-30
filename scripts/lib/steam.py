@@ -110,8 +110,7 @@ def profile(home, account):
     if not configs:
         raise ValueError('No matching native Steam profile. Sign in to Steam once and exit.')
     if len(configs) != 1:
-        raise ValueError('Choose one profile with --account ID. Found: ' +
-                         ', '.join(sorted(d.parent.name for d in configs)))
+        raise ValueError('Choose one profile with --account ID from Steam userdata.')
     return configs.pop()
 
 
@@ -224,7 +223,7 @@ def update(config, apps, check, artwork):
         if original is not None:
             with tempfile.NamedTemporaryFile(dir=config, prefix='shortcuts.vdf.backup-', delete=False) as backup:
                 backup.write(original)
-                print('Backup:', backup.name)
+                print('Backup in Steam profile config directory:', Path(backup.name).name)
         with tempfile.NamedTemporaryFile(dir=config, delete=False) as temp:
             temp.write(result)
         os.replace(temp.name, path)
@@ -248,7 +247,7 @@ def main():
     if os.geteuid() == 0:
         args.error('Run as the desktop user, without sudo.')
     config = profile(Path.home(), opts.account)
-    print('Steam profile:', config.parent.name)
+    print('Steam profile selected.')
     apps = list(applications())
     if not apps:
         print('No supported apps detected.')

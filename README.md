@@ -2,6 +2,12 @@
 
 Run each installer independently on Bazzite as your desktop user without sudo. The download services require rootless Podman. Kodi and VacuumTube require Flatpak.
 
+## Before installing
+
+Use a trusted single-user machine. Both service ports bind to loopback, but other local users and applications can reach them. Transmission starts without a password. Set up Prowlarr authentication immediately. Keep these ports private and avoid forwarding them. The container tags can change between installs.
+
+New download folders are private to your account on filesystems that support Unix permissions. Existing permissions are preserved. Review logs and screenshots before sharing them. Remove usernames, paths, Steam IDs, indexer details, API keys and download names. Never share Steam backups or service configuration volumes.
+
 ## Install Prowlarr and Transmission
 
 ```bash
@@ -106,11 +112,11 @@ Review the preview, then **exit Steam completely** in Desktop Mode before applyi
 ./scripts/configure-steam.sh
 ```
 
-If prompted, add `--account ID` with the numeric userdata folder shown in the preview. Reopen Steam and check Library → Non-Steam. Verify each app launches with Proton disabled. Select the Gamepad layout manually if needed.
+If prompted, add `--account ID` with the numeric folder name under Steam’s `userdata/` directory. Reopen Steam and check Library → Non-Steam. Verify each app launches with Proton disabled. Select the Gamepad layout manually if needed.
 
 Setup detects the Kodi and VacuumTube Flatpaks and the native CouchKit Fetch executable at `~/.local/share/couchkit-fetch/couchkit-fetch`. By default, setup applies the CouchKit sidebar icon, cover, wide tile, hero and logo to each detected app. This replaces custom icon paths and artwork, including alternate image formats in the same Steam grid slots. Other shortcut settings and unrelated games are left alone. Use `--preserve-artwork` to add missing shortcuts without setting or changing icons or artwork.
 
-The script adds shortcuts and updates icon paths in the selected profile’s binary `config/shortcuts.vdf`. Before replacing an existing file it prints a backup path. To roll back, exit Steam, save a copy of the current file, then restore the backup as `shortcuts.vdf` in that directory. The shortcut backup excludes artwork stored under `config/grid/`. Steam Flatpak profiles are outside this script’s scope.
+The script adds shortcuts and updates icon paths in the selected profile’s binary `config/shortcuts.vdf`. Before replacing an existing file it prints the backup filename in the same directory. To roll back, exit Steam, save a copy of the current file, then restore the backup as `shortcuts.vdf` in that directory. The shortcut backup excludes artwork stored under `config/grid/`. Steam Flatpak profiles are outside this script’s scope.
 
 ## Development
 

@@ -102,6 +102,7 @@ downloads=${mounted:-${saved:-${requested:-"$HOME/Downloads/CouchKit"}}}
 [[ ! -L $downloads ]] || fail 'Use a dedicated directory, not a symbolic link.'
 downloads=$(realpath -m -- "$downloads")
 [[ $downloads != / && $downloads != "$(realpath -m -- "$HOME")" ]] || fail 'Use a dedicated download directory.'
+[[ $downloads != *:* && $downloads != *$'\n'* ]] || fail 'Invalid resolved download path.'
 echo "Downloads: $downloads"
 if [[ $has_pod == yes && $managed == no ]]; then
   echo 'Existing manual installation detected. Leaving all services and data untouched.'
@@ -135,7 +136,7 @@ if [[ $has_pod == no ]]; then
     -p 127.0.0.1:9696:9696 -p 127.0.0.1:9091:9091
 fi
 for folder in "${folders[@]}"; do
-  mkdir -p -- "$downloads/$folder"
+  (umask 077 && mkdir -p -- "$downloads/$folder")
 done
 for name in "${services[@]}"; do
   volume="$name-config"
