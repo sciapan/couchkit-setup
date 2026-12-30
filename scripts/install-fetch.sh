@@ -40,21 +40,28 @@ fi
 if [[ -e $target ]]; then
   [[ -f $manifest ]] || fail "Unrecognized installation: $target"
   installed=$(python3 -I -B - "$manifest" "$version" <<'PY'
-import json, sys
+import json, re, sys
 with open(sys.argv[1]) as source:
     app = json.load(source)
 if app.get('name') != 'couchkit-fetch':
     sys.exit('Unrecognized Fetch installation.')
 installed = app.get('version', '')
-if not all(part.isdecimal() for part in installed.split('.')) or installed.count('.') != 2:
-    sys.exit('Unrecognized Fetch version.')
-if tuple(map(int, installed.split('.'))) > tuple(map(int, sys.argv[2].split('.'))):
+def version_key(value):
+    match = re.fullmatch(r'(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?', value)
+    if not match:
+        sys.exit('Unrecognized Fetch version.')
+    major, minor, patch, rc = match.groups()
+    return (int(major), int(minor), int(patch), rc is None, int(rc or 0))
+if version_key(installed) > version_key(sys.argv[2]):
     sys.exit('A newer Fetch version is installed. Refusing to downgrade.')
 print(installed)
 PY
   )
   echo "Detected CouchKit Fetch $installed"
-  if [[ -x $target/couchkit-fetch && -f $launcher && $installed == "$version" ]]; then
+  # Early 0.2.0 test builds used the stable version number. Require a
+  # verified archive receipt before skipping a same-version installation.
+  if [[ -x $target/couchkit-fetch && -f $launcher && $installed == "$version" ]] &&
+     { [[ $version == 0.1.1 ]] || grep -Fxq "$digest" "$target/.fetch-sha256" 2>/dev/null; }; then
     echo 'CouchKit Fetch is already installed. No changes made.'
     exit 0
   fi
@@ -72,4 +79,5 @@ echo "$digest  $archive" | sha256sum -c - || fail 'Fetch checksum mismatch. Inst
 tar -xzf "$archive"
 bash couchkit-fetch/install.sh
 [[ -x $target/couchkit-fetch && -f $launcher ]] || fail 'Incomplete Fetch installation.'
+printf '%s\n' "$digest" > "$target/.fetch-sha256"
 echo 'Launch CouchKit Fetch from the applications menu.'
